@@ -23,7 +23,7 @@ export function Header({ pipeline, onPipeline, onPrint }: HeaderProps) {
       </div>
 
       <div className="flex flex-none items-center gap-3">
-        {/* Office / Industrial toggle */}
+        {/* Office / Industrial / Medical Office toggle */}
         <div
           className="flex items-center gap-0.5 rounded-full bg-white/10 p-0.5"
           role="tablist"

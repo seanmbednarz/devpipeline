@@ -1,5 +1,5 @@
 export type Status = 'uc' | 'proposed' | 'delivered'
-export type Pipeline = 'office' | 'industrial'
+export type Pipeline = 'office' | 'industrial' | 'medical'
 
 export interface Property {
   /** Stable id, e.g. "office-1" / "industrial-42" */
@@ -61,6 +61,7 @@ export interface PipelineMeta {
 export const PIPELINE_META: Record<Pipeline, PipelineMeta> = {
   office: { key: 'office', label: 'Office', sizeLabel: 'SF' },
   industrial: { key: 'industrial', label: 'Industrial', sizeLabel: 'RBA' },
+  medical: { key: 'medical', label: 'Medical Office', sizeLabel: 'RBA' },
 }
 
-export const PIPELINE_ORDER: Pipeline[] = ['office', 'industrial']
+export const PIPELINE_ORDER: Pipeline[] = ['office', 'industrial', 'medical']

@@ -14,7 +14,7 @@ import { useOverrides, type OverridePatch } from './hooks/useOverrides'
 import { useAuth } from './hooks/useAuth'
 
 const LARGE_SF = 25_000
-const EDITION: Record<Pipeline, string> = { office: 'Q3 2026', industrial: 'Q3 2026' }
+const EDITION: Record<Pipeline, string> = { office: 'Q3 2026', industrial: 'Q3 2026', medical: 'Q3 2026' }
 
 export default function App() {
   const [pipeline, setPipeline] = useState<Pipeline>('office')
