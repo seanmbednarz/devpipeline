@@ -36,5 +36,5 @@ jobs:
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: 341d49fdbaf43a3d9cba4c14911dcc49
+          CLOUDFLARE_ACCOUNT_ID: 57f2eaec7c8b98442908994893160020
         run: npx --yes wrangler@4.42.0 pages deploy dist --project-name=devpipeline --branch=main --commit-dirty=true
