@@ -229,9 +229,9 @@ export default function App() {
           />
         </main>
 
-        {/* Sidebar */}
+        {/* Sidebar (rendered first via order-first, so it sits left of the map) */}
         <aside
-          className={`relative w-full flex-none flex-col border-l border-ecr-charcoal-20 bg-ecr-cream lg:flex lg:w-[400px] xl:w-[440px] ${
+          className={`relative order-first w-full flex-none flex-col border-r border-ecr-charcoal-20 bg-ecr-cream lg:flex lg:w-[400px] xl:w-[440px] ${
             showAside ? 'flex' : 'hidden'
           }`}
         >

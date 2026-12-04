@@ -99,7 +99,7 @@ export function MapPane({
         }}
         style={{ position: 'absolute', inset: 0 }}
       >
-        <NavigationControl position="top-left" showCompass={false} />
+        <NavigationControl position="top-right" showCompass={false} />
         <AttributionControl compact customAttribution={ATTRIBUTION} />
 
         {adding && newLocation && (
