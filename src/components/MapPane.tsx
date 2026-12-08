@@ -11,6 +11,7 @@ import type { Property } from '../types'
 import { STATUS_META } from '../types'
 import { formatSf } from '../lib/format'
 import { MAP_STYLE, ATTRIBUTION, transformRequest } from '../lib/mapStyle'
+import { add3dBuildings, buildingIdAt, pitchForZoom, setSelectedBuilding } from '../lib/buildings3d'
 
 interface MapPaneProps {
   properties: Property[]
@@ -27,6 +28,10 @@ interface MapPaneProps {
 // Greater Austin default view — used before the first fit.
 const DEFAULT_VIEW = { longitude: -97.74, latitude: 30.31, zoom: 9.4 }
 const FIT_PADDING = { top: 70, bottom: 70, left: 70, right: 70 }
+/** Zoom a selected project flies to, close enough to see its building in 3D. */
+const SELECT_ZOOM = 16
+/** How far (m) a pin may sit from a footprint and still count as that building. */
+const NEAR_M = 40
 
 function fit(map: MapRef, props: Property[]) {
   const geo = props.filter((p) => p.lat != null && p.lng != null)
@@ -67,17 +72,48 @@ export function MapPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
 
-  // When a property is selected from the list, ease the map to it.
+  // The basemap building currently lit for the selected project.
+  const litBuilding = useRef<string | number | null>(null)
+
+  // When a property is selected, fly in (tilting into 3D) and light its building.
   useEffect(() => {
-    if (!loaded.current || !mapRef.current || selectedId == null) return
-    const p = geo.find((g) => g.id === selectedId)
-    if (p) mapRef.current.easeTo({ center: [p.lng!, p.lat!], duration: 600, zoom: Math.max(mapRef.current.getZoom(), 12) })
+    const ref = mapRef.current
+    if (!loaded.current || !ref) return
+    const map = ref.getMap()
+    const p = selectedId == null ? null : geo.find((g) => g.id === selectedId)
+    if (!p) {
+      setSelectedBuilding(map, litBuilding.current, null, '')
+      litBuilding.current = null
+      return
+    }
+    map.flyTo({ center: [p.lng!, p.lat!], zoom: Math.max(map.getZoom(), SELECT_ZOOM), duration: 1100, essential: true })
+
+    // Proposed projects are mostly empty lots or buildings due to be replaced,
+    // so only built / under-construction projects get a lit building.
+    let cancelled = false
+    const light = () => {
+      if (cancelled) return
+      const id = p.status === 'proposed' ? null : buildingIdAt(map, p.lng!, p.lat!, p.sf, NEAR_M)
+      setSelectedBuilding(map, litBuilding.current, id, STATUS_META[p.status].color)
+      litBuilding.current = id
+    }
+    map.once('idle', light)
+    return () => {
+      cancelled = true
+      map.off('idle', light)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId])
 
   const onLoad = useCallback(() => {
     loaded.current = true
-    if (mapRef.current) fit(mapRef.current, properties)
+    const ref = mapRef.current
+    if (!ref) return
+    const map = ref.getMap()
+    add3dBuildings(map)
+    // Tilt follows zoom (flat across the metro, 3D up close). Rotation stays free.
+    map.transformCameraUpdate = ({ zoom }) => ({ pitch: pitchForZoom(zoom ?? map.getZoom()) })
+    fit(ref, properties)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey])
 
@@ -99,7 +135,7 @@ export function MapPane({
         }}
         style={{ position: 'absolute', inset: 0 }}
       >
-        <NavigationControl position="top-right" showCompass={false} />
+        <NavigationControl position="top-right" showCompass visualizePitch />
         <AttributionControl compact customAttribution={ATTRIBUTION} />
 
         {adding && newLocation && (
@@ -159,8 +195,8 @@ export function MapPane({
           <Popup
             longitude={selected.lng!}
             latitude={selected.lat!}
-            anchor="bottom"
-            offset={22}
+            anchor="top"
+            offset={20}
             closeButton={false}
             closeOnClick={false}
             className="ecr-popup"
