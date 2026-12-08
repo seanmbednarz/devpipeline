@@ -95,6 +95,7 @@ export function PropertyDetail({ property: p, onClose, onSaveOverride, onRemove 
       availableSf: num(val('availableSf')),
       buildingClass: val('buildingClass') || null,
       buildings: num(val('buildings')),
+      stories: num(val('stories')),
       developer: val('developer') || null,
       leasingCompany: val('leasingCompany') || null,
       leasingContact: val('leasingContact') || null,
@@ -243,6 +244,7 @@ export function PropertyDetail({ property: p, onClose, onSaveOverride, onRemove 
                 <Input label="Available SF" value={val('availableSf')} onChange={set('availableSf')} />
                 <Input label="Building Class" value={val('buildingClass')} onChange={set('buildingClass')} />
                 <Input label="Buildings" value={val('buildings')} onChange={set('buildings')} />
+                <Input label="Stories" value={val('stories')} onChange={set('stories')} />
               </div>
               <Input label="Developer" value={val('developer')} onChange={set('developer')} />
               <Input label="Leasing Company" value={val('leasingCompany')} onChange={set('leasingCompany')} />

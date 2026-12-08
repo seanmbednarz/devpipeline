@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Map, {
   Marker,
   Popup,
@@ -12,6 +12,7 @@ import { STATUS_META } from '../types'
 import { formatSf } from '../lib/format'
 import { MAP_STYLE, ATTRIBUTION, transformRequest } from '../lib/mapStyle'
 import { add3dBuildings, buildingIdAt, pitchForZoom, setSelectedBuilding } from '../lib/buildings3d'
+import { addGhostLayers, ghostsFor, massingFor, setGhosts } from '../lib/massing'
 
 interface MapPaneProps {
   properties: Property[]
@@ -74,6 +75,9 @@ export function MapPane({
 
   // The basemap building currently lit for the selected project.
   const litBuilding = useRef<string | number | null>(null)
+  // A selected built / UC project with no basemap building to light gets a box instead.
+  const [unlitId, setUnlitId] = useState<string | null>(null)
+  const [styleReady, setStyleReady] = useState(false)
 
   // When a property is selected, fly in (tilting into 3D) and light its building.
   useEffect(() => {
@@ -81,12 +85,20 @@ export function MapPane({
     if (!loaded.current || !ref) return
     const map = ref.getMap()
     const p = selectedId == null ? null : geo.find((g) => g.id === selectedId)
+    setUnlitId(null)
     if (!p) {
       setSelectedBuilding(map, litBuilding.current, null, '')
       litBuilding.current = null
       return
     }
-    map.flyTo({ center: [p.lng!, p.lat!], zoom: Math.max(map.getZoom(), SELECT_ZOOM), duration: 1100, essential: true })
+    // Offset puts the pin below centre so the building (lit or boxed) rises into view.
+    map.flyTo({
+      center: [p.lng!, p.lat!],
+      zoom: Math.max(map.getZoom(), SELECT_ZOOM),
+      offset: [0, 120],
+      duration: 1100,
+      essential: true,
+    })
 
     // Proposed projects are mostly empty lots or buildings due to be replaced,
     // so only built / under-construction projects get a lit building.
@@ -96,6 +108,7 @@ export function MapPane({
       const id = p.status === 'proposed' ? null : buildingIdAt(map, p.lng!, p.lat!, p.sf, NEAR_M)
       setSelectedBuilding(map, litBuilding.current, id, STATUS_META[p.status].color)
       litBuilding.current = id
+      if (p.status !== 'proposed' && id == null) setUnlitId(p.id)
     }
     map.once('idle', light)
     return () => {
@@ -105,12 +118,23 @@ export function MapPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId])
 
+  // Massing boxes: proposed projects, plus the selected project if it has no lit building.
+  const ghostKey = geo.map((p) => `${p.id}:${p.status}:${p.lat}:${p.lng}:${p.sf}:${p.stories ?? ''}:${p.buildings ?? ''}`).join('|')
+  useEffect(() => {
+    const ref = mapRef.current
+    if (!styleReady || !ref) return
+    setGhosts(ref.getMap(), ghostsFor(geo, selectedId, unlitId))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleReady, ghostKey, selectedId, unlitId])
+
   const onLoad = useCallback(() => {
     loaded.current = true
     const ref = mapRef.current
     if (!ref) return
     const map = ref.getMap()
     add3dBuildings(map)
+    addGhostLayers(map)
+    setStyleReady(true)
     // Tilt follows zoom (flat across the metro, 3D up close). Rotation stays free.
     map.transformCameraUpdate = ({ zoom }) => ({ pitch: pitchForZoom(zoom ?? map.getZoom()) })
     fit(ref, properties)
@@ -118,6 +142,7 @@ export function MapPane({
   }, [fitKey])
 
   const selected = geo.find((p) => p.id === selectedId) ?? null
+  const boxed = selected && (selected.status === 'proposed' || selected.id === unlitId) ? massingFor(selected) : null
 
   return (
     <div className="relative h-full w-full">
@@ -217,6 +242,14 @@ export function MapPane({
               <div className="mt-1 font-ui text-[12px] font-semibold text-ecr-charcoal">
                 {formatSf(selected.sf)}
               </div>
+              {boxed && (
+                <div className="mt-1.5 border-t border-ecr-charcoal-20 pt-1.5 font-ui text-[10px] leading-snug text-ecr-gray-mid">
+                  Box = approximate massing, not the real design:{' '}
+                  {boxed.stories} {boxed.stories === 1 ? 'story' : 'stories'}
+                  {boxed.estimated ? ' (estimated from size)' : ''}
+                  {boxed.ofBuildings > 1 ? `, one of ${boxed.ofBuildings} buildings at average size` : ''}.
+                </div>
+              )}
             </div>
           </Popup>
         )}

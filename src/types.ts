@@ -27,6 +27,8 @@ export interface Property {
   county?: string | null
   parkingRatio?: number | null
   buildings?: number | null
+  /** Story count (editor-entered; not in the CoStar export). Drives the massing box. */
+  stories?: number | null
   constructionBegin?: string | null
   /** Percent leased (0–100), from the office pipeline data */
   percentLeased?: number | null
